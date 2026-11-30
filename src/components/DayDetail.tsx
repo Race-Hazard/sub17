@@ -217,7 +217,9 @@ export function DayDetail({
                     </span>
                     <div className="flex items-center gap-1.5">
                       {session.isTest ? <Pill tone="accent">测试</Pill> : null}
-                      {session.source === 'gpx' ? <Pill tone="neutral">GPX</Pill> : null}
+                      {session.source === 'gpx' || session.source === 'tcx' ? (
+                        <Pill tone="neutral">{session.source.toUpperCase()}</Pill>
+                      ) : null}
                       {session.rpe != null ? (
                         <span className="text-[11px] text-muted">RPE {session.rpe}</span>
                       ) : null}

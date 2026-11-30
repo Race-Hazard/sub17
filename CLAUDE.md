@@ -39,7 +39,7 @@
 ```bash
 cd /home/hazard/sub17
 npm run dev        # http://localhost:5173/
-npm test           # Vitest，当前 87 个测试
+npm test           # Vitest，当前 91 个测试
 npm run build      # 产出 dist/（base=/sub17/）
 npm run preview    # http://localhost:4173/sub17/
 node scripts/screenshot.mjs   # 需 npx playwright install chromium
@@ -53,7 +53,7 @@ git add . && git commit -m "..." && git push
 ```
 src/domain/     纯函数：VDOT(vdot.ts)、计划(plan.ts)、测试日(testDay.ts)、负荷(load.ts)、
                 睡眠(sleep.ts)、准备度(readiness.ts)、教练规则(coach.ts)、
-                状态(status.ts)、圈计时(lapTimer.ts)、GPX(gpx.ts)、.ics(notify.ts)
+                状态(status.ts)、圈计时(lapTimer.ts)、GPX(gpx.ts)、TCX(tcx.ts)、.ics(notify.ts)
 src/db/         Dexie schema/repo/seed/backup（schema v4，含 tombstones + body + testDays）
 src/sync/       GitHub Contents API、merge、自动同步引擎
 src/pages/      Onboarding/Today/Log/Plan/Status/Sleep/Body/Settings
@@ -64,7 +64,7 @@ vite.config.ts  base=/sub17/；vite-plugin-pwa；Vitest 配置
 
 ## 当前功能与状态
 
-- 记录：轻松/长距离/间歇 I/阈值 T/重复 R/计时赛/力量/休息；编辑、删除、GPX
+- 记录：轻松/长距离/间歇 I/阈值 T/重复 R/计时赛/力量/休息；编辑、删除、GPX / Garmin TCX 导入（TCX 自动带圈、平均/最大心率；多活动文件可先选一条）
 - 间歇/重复/阈值分组共用构建器：按距离 / 按时间；阈值可选连续/分组（默认 3×2 km）
 - 按时间模式：距离留空用当前 I/R/T 中间配速估算，也可填实际距离
 - 400 m 圈计时：暂停不计时、完成自动补最后一段、刷新恢复、Wake Lock
@@ -81,7 +81,7 @@ vite.config.ts  base=/sub17/；vite-plugin-pwa；Vitest 配置
 - 计划状态优先级：实际记录（含休息）优先于 `planned.status === 'adjusted'`，已调整的课完成后显示「已完成」而不是「已调整」
 - 更新提示：`src/components/UpdatePrompt.tsx`；新 SW waiting 时显示「重启更新」，点击 SKIP_WAITING + reload，数据不丢
 - 提醒：App 内 20:30/07:30 + `.ics` 日历；没有后台推送
-- 未做：OCR、FIT、Strava/Garmin、后台 Web Push
+- 未做：OCR、FIT、Strava/Garmin 直连、后台 Web Push（TCX 手动导入已支持）
 
 ## Garmin / VDOT 结论（2026-11-02）
 
@@ -107,5 +107,5 @@ vite.config.ts  base=/sub17/；vite-plugin-pwa；Vitest 配置
 - **手机**：Android 无 Chrome，用 Edge 安装 PWA；若已安装，先手动更新到最新部署（`138ff24` / 功能 `f854455`），之后走「重启更新」提示条。
 - **云同步**：若尚未配置，创建私有 `sub17-data` + fine-grained token（Contents: Read and write），在设置页填 `Race-Hazard / sub17-data / sub17.json / main / token`；不要索要或粘贴 token。
 - **验收**：身体页记身高/体重 → 睡眠页填午睡 → 记一次质量课看今日页评估卡 → 计划页看「已写入计划」的组数/时长 → **首页「今天休息」→ 计划页显示已休息且完成度 +1** → **计划页准备度/7 天睡眠随睡眠记录更新** → 两端「立即同步」互查。
-- **可选下一步**：Garmin 570 数据导入（TCX 优先，其次 FIT，CSV 批量历史；单条导出或 USB 拷贝，官方无个人 API）；今日/状态页加身体摘要；质量评估历史筛选；OCR；后台通知。
-- 当前代码工作区干净，`main` 与 `origin/main` 同步；87 个测试通过。
+- **可选下一步**：Garmin 570 数据导入（TCX 已支持；下一步 FIT，CSV 批量历史；单条导出或 USB 拷贝，官方无个人 API）；今日/状态页加身体摘要；质量评估历史筛选；OCR；后台通知。
+- 当前代码工作区干净，`main` 与 `origin/main` 同步；91 个测试通过。

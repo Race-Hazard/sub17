@@ -20,7 +20,7 @@ export type RunType =
   | 'time_trial'
   | 'race'
 
-export type SessionSource = 'manual' | 'gpx' | 'fit' | 'ocr' | 'seed'
+export type SessionSource = 'manual' | 'gpx' | 'tcx' | 'fit' | 'ocr' | 'seed'
 
 export type SegmentKind = 'warmup' | 'work' | 'recovery' | 'cooldown'
 

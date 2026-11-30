@@ -13,7 +13,14 @@ import {
   uid,
 } from '../domain/format'
 import { parseGpx } from '../domain/gpx'
-import type { IsoDate, PaceRange, Session, SessionType } from '../domain/types'
+import { isRunningActivity, parseTcx, type TcxActivity } from '../domain/tcx'
+import type {
+  IsoDate,
+  PaceRange,
+  Session,
+  SessionSource,
+  SessionType,
+} from '../domain/types'
 
 const TYPES: { key: SessionType; label: string }[] = [
   { key: 'easy', label: '轻松 E' },
@@ -64,12 +71,17 @@ export function Log({
   )
   const [rpe, setRpe] = useState(prefill?.rpe ?? 4)
   const [notes, setNotes] = useState(prefill?.notes ?? '')
+  const [avgHr, setAvgHr] = useState(prefill?.avgHr ? String(prefill.avgHr) : '')
+  const [maxHr, setMaxHr] = useState(prefill?.maxHr ? String(prefill.maxHr) : '')
+  const [source, setSource] = useState<SessionSource>(prefill?.source ?? 'manual')
   const [reps, setReps] = useState<RepDraft[]>(DEFAULT_REPS)
   const [showAdvanced, setShowAdvanced] = useState(false)
   const [saving, setSaving] = useState(false)
   const [editingSession, setEditingSession] = useState<Session | null>(null)
-  const [gpxError, setGpxError] = useState<string | null>(null)
+  const [importError, setImportError] = useState<string | null>(null)
+  const [tcxChoices, setTcxChoices] = useState<TcxActivity[] | null>(null)
   const gpxRef = useRef<HTMLInputElement>(null)
+  const tcxRef = useRef<HTMLInputElement>(null)
 
   const isInterval = type === 'interval' || type === 'repetition'
   const isThreshold = type === 'threshold'
@@ -139,6 +151,11 @@ export function Log({
     setDurationText(session.durationSec ? formatDuration(session.durationSec) : '')
     setRpe(session.rpe ?? 4)
     setNotes(session.notes ?? '')
+    setAvgHr(session.avgHr ? String(session.avgHr) : '')
+    setMaxHr(session.maxHr ? String(session.maxHr) : '')
+    setSource(session.source)
+    setTcxChoices(null)
+    setImportError(null)
     const segments = session.segments ?? []
     const hasWorkSegments = segments.some((seg) => seg.kind === 'work')
     if (session.type === 'threshold' && hasWorkSegments) {
@@ -204,8 +221,12 @@ export function Log({
       distanceM: effectiveDistanceM || undefined,
       durationSec: effectiveDurationSec || undefined,
       rpe: isRest ? undefined : rpe,
+      avgHr:
+        !isRest && Number(avgHr) > 0 ? Math.round(Number(avgHr)) : undefined,
+      maxHr:
+        !isRest && Number(maxHr) > 0 ? Math.round(Number(maxHr)) : undefined,
       notes: notes.trim() || undefined,
-      source: 'manual',
+      source,
       plannedSessionId: editingSession?.plannedSessionId ?? prefill?.plannedSessionId,
       isTest: isTest && effectiveDistanceM >= 1500,
       testDistanceM: isTest && effectiveDistanceM >= 1500 ? effectiveDistanceM : undefined,
@@ -234,9 +255,48 @@ export function Log({
       if (summary.durationSec > 0) setDurationText(formatDuration(summary.durationSec))
       setType(summary.distanceM >= 15000 ? 'long' : 'easy')
       setNotes((prev) => prev || `GPX 导入：${summary.pointCount} 个轨迹点`)
-      setGpxError(null)
+      setSource('gpx')
+      setTcxChoices(null)
+      setImportError(null)
     } catch (error) {
-      setGpxError(error instanceof Error ? error.message : 'GPX 导入失败')
+      setImportError(error instanceof Error ? error.message : 'GPX 导入失败')
+    }
+  }
+
+  const applyTcx = (activity: TcxActivity) => {
+    if (activity.startDate) setDate(activity.startDate)
+    setDistanceKm(activity.distanceM > 0 ? (activity.distanceM / 1000).toFixed(2) : '')
+    if (activity.durationSec > 0) setDurationText(formatDuration(activity.durationSec))
+    setType(activity.distanceM >= 15000 ? 'long' : 'easy')
+    setAvgHr(activity.avgHr ? String(activity.avgHr) : '')
+    setMaxHr(activity.maxHr ? String(activity.maxHr) : '')
+    setSource('tcx')
+    const parts = [
+      activity.laps.length > 0 ? `TCX 导入：${activity.laps.length} 圈` : 'TCX 导入',
+    ]
+    if (activity.avgHr) parts.push(`平均心率 ${activity.avgHr}`)
+    if (activity.maxHr) parts.push(`最高 ${activity.maxHr}`)
+    if (activity.calories) parts.push(`${activity.calories} kcal`)
+    if (activity.elevationGainM) parts.push(`爬升 ${activity.elevationGainM} m`)
+    setNotes((prev) => prev || parts.join(' · '))
+    setTcxChoices(null)
+    setImportError(null)
+  }
+
+  const importTcx = async (file: File) => {
+    try {
+      const activities = parseTcx(await file.text()).filter(isRunningActivity)
+      if (activities.length === 0) {
+        throw new Error('TCX 里没有跑步活动（Sport=Running）')
+      }
+      if (activities.length === 1) {
+        applyTcx(activities[0])
+      } else {
+        setTcxChoices(activities)
+        setImportError(null)
+      }
+    } catch (error) {
+      setImportError(error instanceof Error ? error.message : 'TCX 导入失败')
     }
   }
 
@@ -248,6 +308,11 @@ export function Log({
     setDurationText('')
     setRpe(4)
     setNotes('')
+    setAvgHr('')
+    setMaxHr('')
+    setSource('manual')
+    setTcxChoices(null)
+    setImportError(null)
   }
 
   const remove = async (id: string) => {
@@ -276,11 +341,16 @@ export function Log({
       ) : null}
 
       <Card className="space-y-3">
-        <div className="flex items-center justify-between">
-          <span className="text-xs text-muted">手动记录，或从 GPX 导入</span>
-          <Button variant="secondary" size="sm" onClick={() => gpxRef.current?.click()}>
-            <Upload size={14} /> 导入 GPX
-          </Button>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs text-muted">手动记录，或从 GPX / TCX 导入</span>
+          <div className="flex gap-1.5">
+            <Button variant="secondary" size="sm" onClick={() => gpxRef.current?.click()}>
+              <Upload size={14} /> GPX
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => tcxRef.current?.click()}>
+              <Upload size={14} /> TCX
+            </Button>
+          </div>
           <input
             ref={gpxRef}
             type="file"
@@ -292,10 +362,60 @@ export function Log({
               e.target.value = ''
             }}
           />
+          <input
+            ref={tcxRef}
+            type="file"
+            accept=".tcx,application/xml,text/xml"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              if (file) void importTcx(file)
+              e.target.value = ''
+            }}
+          />
         </div>
-        {gpxError ? (
+        {importError ? (
           <div className="rounded-lg border border-bad/25 bg-bad/10 px-2.5 py-1.5 text-[11px] text-bad">
-            {gpxError}
+            {importError}
+          </div>
+        ) : null}
+        {tcxChoices ? (
+          <div className="space-y-1.5 rounded-xl border border-accent/30 bg-accent/5 p-2.5">
+            <div className="flex items-center justify-between text-[11px] text-muted">
+              <span>文件里有 {tcxChoices.length} 条跑步活动，选一条导入</span>
+              <button
+                onClick={() => setTcxChoices(null)}
+                className="flex items-center gap-1 underline underline-offset-2"
+              >
+                <X size={12} /> 取消
+              </button>
+            </div>
+            {tcxChoices.map((activity, index) => {
+              const activityPace =
+                activity.distanceM > 0 && activity.durationSec > 0
+                  ? secondsPerKm(activity.distanceM, activity.durationSec)
+                  : null
+              return (
+                <button
+                  key={`${activity.id}-${index}`}
+                  onClick={() => applyTcx(activity)}
+                  className="flex w-full items-center justify-between gap-2 rounded-lg border border-line/70 bg-ink/40 px-2.5 py-2 text-left transition hover:border-accent/60"
+                >
+                  <span className="min-w-0">
+                    <span className="block text-xs font-medium text-slate-200">
+                      {activity.startDate ?? '日期未知'} · {formatKm(activity.distanceM)}
+                      {activity.durationSec > 0 ? ` · ${formatDuration(activity.durationSec)}` : ''}
+                    </span>
+                    <span className="block text-[11px] text-muted">
+                      {activityPace != null ? `${formatPace(activityPace)}/km` : '无配速'}
+                      {activity.laps.length > 0 ? ` · ${activity.laps.length} 圈` : ''}
+                      {activity.avgHr ? ` · 平均心率 ${activity.avgHr}` : ''}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-[11px] font-semibold text-accent">导入</span>
+                </button>
+              )
+            })}
           </div>
         ) : null}
         <div className="flex flex-wrap gap-1.5">
@@ -534,6 +654,31 @@ export function Log({
           </label>
         ) : null}
 
+        {!isRest ? (
+          <div className="grid grid-cols-2 gap-2">
+            <label className="block text-xs text-muted">
+              平均心率（可选）
+              <input
+                value={avgHr}
+                onChange={(e) => setAvgHr(e.target.value)}
+                inputMode="numeric"
+                placeholder="150"
+                className="mt-1 w-full rounded-xl border border-line bg-ink/60 px-3 py-2.5 text-base text-slate-100 outline-none focus:border-accent"
+              />
+            </label>
+            <label className="block text-xs text-muted">
+              最高心率（可选）
+              <input
+                value={maxHr}
+                onChange={(e) => setMaxHr(e.target.value)}
+                inputMode="numeric"
+                placeholder="175"
+                className="mt-1 w-full rounded-xl border border-line bg-ink/60 px-3 py-2.5 text-base text-slate-100 outline-none focus:border-accent"
+              />
+            </label>
+          </div>
+        ) : null}
+
         <label className="block text-xs text-muted">
           备注
           <textarea
@@ -580,6 +725,9 @@ export function Log({
                     <span className="text-sm font-medium text-slate-200">{TYPE_LABEL[s.type] ?? s.type}</span>
                     {s.isTest ? <Pill tone="accent">测试</Pill> : null}
                     {s.isSeed ? <Pill tone="neutral">种子</Pill> : null}
+                    {s.source === 'gpx' || s.source === 'tcx' ? (
+                      <Pill tone="neutral">{s.source.toUpperCase()}</Pill>
+                    ) : null}
                   </div>
                   <div className="mt-0.5 text-[11px] text-muted">
                     {formatShortDate(s.date)}
