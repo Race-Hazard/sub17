@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { ChevronDown, Pencil, Plus, Save, Trash2, Upload, X } from 'lucide-react'
+import { BatchFitImport } from '../components/BatchFitImport'
 import { Button, Card, EmptyState, Pill, SectionTitle } from '../components/ui'
 import { deleteCheckin, deleteSession, saveCheckin, saveSession } from '../db/repo'
 import {
@@ -76,6 +77,7 @@ export function Log({
   const [avgHr, setAvgHr] = useState(prefill?.avgHr ? String(prefill.avgHr) : '')
   const [maxHr, setMaxHr] = useState(prefill?.maxHr ? String(prefill.maxHr) : '')
   const [source, setSource] = useState<SessionSource>(prefill?.source ?? 'manual')
+  const [externalId, setExternalId] = useState(prefill?.externalId ?? '')
   const [reps, setReps] = useState<RepDraft[]>(DEFAULT_REPS)
   const [showAdvanced, setShowAdvanced] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -159,6 +161,7 @@ export function Log({
     setAvgHr(session.avgHr ? String(session.avgHr) : '')
     setMaxHr(session.maxHr ? String(session.maxHr) : '')
     setSource(session.source)
+    setExternalId(session.externalId ?? '')
     setImportChoices(null)
     setImportError(null)
     const segments = session.segments ?? []
@@ -232,6 +235,7 @@ export function Log({
         !isRest && Number(maxHr) > 0 ? Math.round(Number(maxHr)) : undefined,
       notes: notes.trim() || undefined,
       source,
+      externalId: externalId || undefined,
       plannedSessionId: editingSession?.plannedSessionId ?? prefill?.plannedSessionId,
       isTest: isTest && effectiveDistanceM >= 1500,
       testDistanceM: isTest && effectiveDistanceM >= 1500 ? effectiveDistanceM : undefined,
@@ -261,6 +265,7 @@ export function Log({
       setType(summary.distanceM >= 15000 ? 'long' : 'easy')
       setNotes((prev) => prev || `GPX 导入：${summary.pointCount} 个轨迹点`)
       setSource('gpx')
+      setExternalId('')
       setImportChoices(null)
       setImportError(null)
     } catch (error) {
@@ -276,6 +281,7 @@ export function Log({
     setAvgHr(activity.avgHr ? String(activity.avgHr) : '')
     setMaxHr(activity.maxHr ? String(activity.maxHr) : '')
     setSource(activity.source)
+    setExternalId(`${activity.source}:${activity.startTime ?? `${activity.startDate ?? ''}-${activity.distanceM}-${activity.durationSec}`}`)
     const prefix = activity.source === 'fit' ? 'FIT' : 'TCX'
     const parts = [
       activity.laps.length > 0 ? `${prefix} 导入：${activity.laps.length} 圈` : `${prefix} 导入`,
@@ -332,6 +338,7 @@ export function Log({
     setAvgHr('')
     setMaxHr('')
     setSource('manual')
+    setExternalId('')
     setImportChoices(null)
     setImportError(null)
   }
@@ -374,6 +381,7 @@ export function Log({
             <Button variant="secondary" size="sm" onClick={() => fitRef.current?.click()}>
               <Upload size={14} /> FIT
             </Button>
+            <BatchFitImport sessions={sessions} today={today} />
           </div>
           <input
             ref={gpxRef}

@@ -52,6 +52,8 @@ export interface Session {
   maxHr?: number
   notes?: string
   source: SessionSource
+  /** Stable id from an imported watch file (e.g. "fit:<start time>") for dedupe. */
+  externalId?: string
   plannedSessionId?: string
   isSeed?: boolean
   isTest?: boolean

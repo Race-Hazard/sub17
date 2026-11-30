@@ -39,7 +39,7 @@
 ```bash
 cd /home/hazard/sub17
 npm run dev        # http://localhost:5173/
-npm test           # Vitest，当前 94 个测试
+npm test           # Vitest，当前 100 个测试
 npm run build      # 产出 dist/（base=/sub17/）
 npm run preview    # http://localhost:4173/sub17/
 node scripts/screenshot.mjs   # 需 npx playwright install chromium
@@ -58,14 +58,14 @@ src/domain/     纯函数：VDOT(vdot.ts)、计划(plan.ts)、测试日(testDay.
 src/db/         Dexie schema/repo/seed/backup（schema v4，含 tombstones + body + testDays）
 src/sync/       GitHub Contents API、merge、自动同步引擎
 src/pages/      Onboarding/Today/Log/Plan/Status/Sleep/Body/Settings
-src/components/ UI、LapTimer、ReadinessBadge、BottomNav、QualityCard、DayDetail、UpdatePrompt
+src/components/ UI、LapTimer、ReadinessBadge、BottomNav、QualityCard、DayDetail、UpdatePrompt、BatchFitImport
 vite.config.ts  base=/sub17/；vite-plugin-pwa；Vitest 配置
 .github/workflows/deploy.yml  GitHub Pages Actions
 ```
 
 ## 当前功能与状态
 
-- 记录：轻松/长距离/间歇 I/阈值 T/重复 R/计时赛/力量/休息；编辑、删除、GPX / Garmin TCX / FIT 导入（TCX/FIT 自动带圈、平均/最大心率；FIT 读手表原生文件，SDK 动态加载；多活动文件可先选一条）
+- 记录：轻松/长距离/间歇 I/阈值 T/重复 R/计时赛/力量/休息；编辑、删除、GPX / Garmin TCX / FIT 导入（TCX/FIT 自动带圈、平均/最大心率；FIT 读手表原生文件，SDK 动态加载；多活动文件可先选一条）；**批量 FIT 导入**（`src/components/BatchFitImport.tsx`，多选预览、按开始时间去重、`externalId` 防重复导入）
 - 间歇/重复/阈值分组共用构建器：按距离 / 按时间；阈值可选连续/分组（默认 3×2 km）
 - 按时间模式：距离留空用当前 I/R/T 中间配速估算，也可填实际距离
 - 400 m 圈计时：暂停不计时、完成自动补最后一段、刷新恢复、Wake Lock
@@ -102,11 +102,12 @@ vite.config.ts  base=/sub17/；vite-plugin-pwa；Vitest 配置
 6. 改完：`npm test` → `npm run build` → `git add . && git commit` → `git push`。
 7. 用户会手动改文件；编辑前重读目标文件，避免覆盖手动修改。
 8. 目标相关建议要诚实：sub-17 是 stretch，不要伪造进度。
+9. `.fit` / `.tcx` / `.gpx` 与 `Activity/` 是个人 GPS + 心率数据，已在 `.gitignore`；绝不 `git add -f`。2026-11-30 曾误推到公开仓库（旧提交 `9507f05…` 待 GitHub Support 清除），提交前先看 `git status` 有没有 `Activity/`。
 
 ## 待办 / 用户侧
 
 - **手机**：Android 无 Chrome，用 Edge 安装 PWA；若已安装，先手动更新到最新部署（`abdaf06`），之后走「重启更新」提示条。
 - **云同步**：若尚未配置，创建私有 `sub17-data` + fine-grained token（Contents: Read and write），在设置页填 `Race-Hazard / sub17-data / sub17.json / main / token`；不要索要或粘贴 token。
-- **验收**：身体页记身高/体重 → 睡眠页填午睡 → 记一次质量课看今日页评估卡 → 计划页看「已写入计划」的组数/时长 → **首页「今天休息」→ 计划页显示已休息且完成度 +1** → **计划页准备度/7 天睡眠随睡眠记录更新** → **记录页导入 Garmin TCX 或手表 `.fit`：日期/距离/用时/心率自动填好、备注带圈数、最近记录有 TCX/FIT 标签；多活动文件先选一条** → 两端「立即同步」互查。
+- **验收**：身体页记身高/体重 → 睡眠页填午睡 → 记一次质量课看今日页评估卡 → 计划页看「已写入计划」的组数/时长 → **首页「今天休息」→ 计划页显示已休息且完成度 +1** → **计划页准备度/7 天睡眠随睡眠记录更新** → **记录页导入 Garmin TCX 或手表 `.fit`：日期/距离/用时/心率自动填好、备注带圈数、最近记录有 TCX/FIT 标签；多活动文件先选一条** → **「批量 FIT」多选 54 个文件：预览可勾选、重复项默认不选、一次写入；再选一次应全部标“已导入/可能已存在”** → 两端「立即同步」互查。
 - **可选下一步**：Garmin 570 数据导入（TCX/FIT 已支持；下一步 CSV 批量补历史、Usb 目录批量选文件；官方无个人 API）；今日/状态页加身体摘要；质量评估历史筛选；OCR；后台通知。
-- 当前代码工作区干净，`main` 与 `origin/main` 同步；94 个测试通过。
+- 当前代码工作区干净，`main` 与 `origin/main` 同步；100 个测试通过。
