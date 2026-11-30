@@ -408,7 +408,6 @@ export function Log({
           <input
             ref={fitRef}
             type="file"
-            accept=".fit,application/octet-stream"
             className="hidden"
             onChange={(e) => {
               const file = e.target.files?.[0]

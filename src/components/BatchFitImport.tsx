@@ -195,7 +195,6 @@ export function BatchFitImport({
         ref={inputRef}
         type="file"
         multiple
-        accept=".fit,application/octet-stream"
         className="hidden"
         onChange={(e) => {
           const files = e.target.files
