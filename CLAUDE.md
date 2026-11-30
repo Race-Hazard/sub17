@@ -30,8 +30,8 @@
   - 使用只授权该仓库的 fine-grained token（Contents: Read and write）；token 只在 App 本机 localStorage，**不要写入仓库或聊天**
 - Git remote 已改为 SSH：`git@github.com:Race-Hazard/sub17.git`
 - `git push` 后 GitHub Actions 自动测试、构建、部署 Pages；不需要手动上传 dist
-- 最新功能提交：`1a61c9c`（批量 FIT 导入 + Android 文件选择器修复；`7b945f4` 批量去重、`d213e83` FIT 导入、`abdaf06` TCX 导入）；100 个测试；之前 `f854455`（计划页准备度/睡眠摘要 + 首页快速记录→计划同步）、`5e69ccf`、`e572fb1`（临时测试日 + 计划日详情）、`8ddc0e3`
-- 最新部署：`1a61c9c` GitHub Actions **success**（Pages 已更新）
+- 最新功能提交：`fd3a5e4`（状态页 VDOT 依据/衰减 + 记录页导入按钮 2×2；`1a61c9c` 批量 FIT/选择器、`7b945f4` 批量去重、`d213e83` FIT、`abdaf06` TCX）；102 个测试；之前 `f854455`（计划页准备度/睡眠摘要 + 首页快速记录→计划同步）、`5e69ccf`、`e572fb1`（临时测试日 + 计划日详情）、`8ddc0e3`
+- 最新部署：`fd3a5e4` GitHub Actions **success**（Pages 已更新）
 - **2026-11-30 仓库重建**：曾误推 53 个真实 `.fit`，已删除并同名重建 `Race-Hazard/sub17`；旧提交 `9507f05…` 现已 404，本地对象也已 `gc` 清除；私有 `sub17-data` 未受影响
 - 之前：`ba0fef7`（阈值分组 + 按时间模式）、`30a7ac0`（私有 GitHub 同步）
 
@@ -107,7 +107,7 @@ vite.config.ts  base=/sub17/；vite-plugin-pwa；Vitest 配置
 
 ## 待办 / 用户侧
 
-- **手机**：Android 无 Chrome，用 Edge 安装 PWA；若已安装，先手动更新到最新部署（`1a61c9c`），之后走「重启更新」提示条。
+- **手机**：Android 无 Chrome，用 Edge 安装 PWA；若已安装，先手动更新到最新部署（`fd3a5e4`），之后走「重启更新」提示条。
 - **云同步**：若尚未配置，创建私有 `sub17-data` + fine-grained token（Contents: Read and write），在设置页填 `Race-Hazard / sub17-data / sub17.json / main / token`；不要索要或粘贴 token。
 - **验收**：身体页记身高/体重 → 睡眠页填午睡 → 记一次质量课看今日页评估卡 → 计划页看「已写入计划」的组数/时长 → **首页「今天休息」→ 计划页显示已休息且完成度 +1** → **计划页准备度/7 天睡眠随睡眠记录更新** → **记录页导入 Garmin TCX 或手表 `.fit`：日期/距离/用时/心率自动填好、备注带圈数、最近记录有 TCX/FIT 标签；多活动文件先选一条** → **「批量 FIT」多选 54 个文件：预览可勾选、重复项默认不选、一次写入；再选一次应全部标“已导入/可能已存在”** → 两端「立即同步」互查。
 - **可选下一步**：Garmin 570 数据导入（TCX/FIT 已支持；下一步 CSV 批量补历史、Usb 目录批量选文件；官方无个人 API）；今日/状态页加身体摘要；质量评估历史筛选；OCR；后台通知。
