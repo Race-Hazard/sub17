@@ -49,6 +49,30 @@ describe('training status', () => {
     expect(status.current5kSec).toBeGreaterThan(19 * 60)
     expect(status.current5kSec).toBeLessThan(20 * 60)
     expect(status.tests).toHaveLength(1)
+    expect(status.vdotSource).toMatchObject({
+      kind: 'test',
+      date: '2026-10-20',
+      distanceM: 5000,
+      ageDays: 0,
+      weight: 1,
+    })
+  })
+
+  it('reports test age and decay after 28 days', () => {
+    const status = computeStatus({
+      sessions: [testSession],
+      sleeps: [],
+      checkins: [],
+      profile,
+      activePlan: null,
+      today: '2026-11-19',
+    })
+    expect(status.vdotSource.kind).toBe('test')
+    if (status.vdotSource.kind !== 'test') return
+    expect(status.vdotSource.ageDays).toBe(30)
+    expect(status.vdotSource.weight).toBeLessThan(1)
+    expect(status.vdotSource.weight).toBeGreaterThan(0.9)
+    expect(status.currentVdot).toBeLessThan(status.vdotSource.rawVdot)
   })
 
   it('falls back to the seed VDOT when there is no valid test', () => {
@@ -69,5 +93,19 @@ describe('training status', () => {
     })
     expect(status.currentVdot).toBe(50)
     expect(status.tests).toHaveLength(0)
+    expect(status.vdotSource).toEqual({ kind: 'seed', vdot: 50 })
+  })
+
+  it('uses manual VDOT when no valid test exists', () => {
+    const status = computeStatus({
+      sessions: [],
+      sleeps: [],
+      checkins: [],
+      profile: { ...profile, manualVdot: 48 },
+      activePlan: null,
+      today: '2026-10-20',
+    })
+    expect(status.vdotSource).toEqual({ kind: 'manual', vdot: 48 })
+    expect(status.currentVdot).toBe(48)
   })
 })

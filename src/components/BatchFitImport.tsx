@@ -52,9 +52,11 @@ function importedNote(activity: ImportedActivity): string {
 export function BatchFitImport({
   sessions,
   today,
+  className = '',
 }: {
   sessions: Session[]
   today: IsoDate
+  className?: string
 }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [open, setOpen] = useState(false)
@@ -186,6 +188,7 @@ export function BatchFitImport({
       <Button
         variant="secondary"
         size="sm"
+        className={className}
         onClick={() => inputRef.current?.click()}
         disabled={parsing}
       >

@@ -13,6 +13,7 @@ import { Button, Card, Pill, SectionTitle, Stat } from '../components/ui'
 import {
   addDaysIso,
   formatDuration,
+  formatKm,
   formatPace,
   formatPaceRange,
   formatShortDate,
@@ -150,6 +151,31 @@ export function StatusPage({
             <div className="mt-0.5 text-4xl font-bold tabular text-slate-50">{formatDuration(status.current5kSec)}</div>
             <div className="mt-1 text-xs text-muted">
               VDOT {status.currentVdot.toFixed(1)} · {formatPace(status.current5kPaceSecKm)}/km
+            </div>
+            <div className="mt-1 text-[11px] leading-relaxed text-muted">
+              {status.vdotSource.kind === 'test' ? (
+                <>
+                  依据 {formatShortDate(status.vdotSource.date)}{' '}
+                  {formatKm(status.vdotSource.distanceM)} 测试 · 已{' '}
+                  {status.vdotSource.ageDays} 天 ·{' '}
+                  <span
+                    className={
+                      status.vdotSource.weight < 1 ? 'text-warn' : 'text-slate-300'
+                    }
+                  >
+                    折算 ×{status.vdotSource.weight.toFixed(2)}
+                  </span>
+                  {status.vdotSource.weight < 1
+                    ? '（超过 28 天开始衰减，跑一次新计时赛即可更新）'
+                    : ''}
+                </>
+              ) : (
+                <>
+                  没有 8 周内的有效计时赛，使用
+                  {status.vdotSource.kind === 'manual' ? '手动' : '种子'} VDOT{' '}
+                  {status.vdotSource.vdot.toFixed(1)}
+                </>
+              )}
             </div>
           </div>
           <Pill tone={status.goal.level === 'low' ? 'bad' : status.goal.level === 'medium' ? 'warn' : 'good'}>

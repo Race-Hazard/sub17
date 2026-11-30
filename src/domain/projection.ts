@@ -96,16 +96,27 @@ export interface VdotTest {
   vdot: number
 }
 
+export interface CurrentVdot {
+  /** Decay-weighted VDOT used for current paces. */
+  vdot: number
+  test: VdotTest
+  ageDays: number
+  weight: number
+}
+
 export function bestCurrentVdot(
   tests: VdotTest[],
   today: IsoDate,
-): { vdot: number; test: VdotTest } | null {
-  let best: { vdot: number; test: VdotTest } | null = null
+): CurrentVdot | null {
+  let best: CurrentVdot | null = null
   for (const test of tests) {
-    const weight = vdotWeight(daysBetween(test.date, today))
+    const ageDays = daysBetween(test.date, today)
+    const weight = vdotWeight(ageDays)
     if (weight <= 0) continue
     const effective = test.vdot * weight
-    if (!best || effective > best.vdot) best = { vdot: effective, test }
+    if (!best || effective > best.vdot) {
+      best = { vdot: effective, test, ageDays, weight }
+    }
   }
   return best
 }

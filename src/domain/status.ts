@@ -28,8 +28,22 @@ import {
 } from './vdot'
 import { getWeekIndex, phaseForWeek } from './plan'
 
+export type VdotSource =
+  | {
+      kind: 'test'
+      date: IsoDate
+      distanceM: number
+      rawVdot: number
+      ageDays: number
+      weight: number
+    }
+  | { kind: 'manual'; vdot: number }
+  | { kind: 'seed'; vdot: number }
+
 export interface TrainingStatus {
   currentVdot: number
+  /** Why currentVdot has this value: a decayed test, manual entry, or seed fallback. */
+  vdotSource: VdotSource
   current5kSec: number
   current5kPaceSecKm: number
   paces: Record<'E' | 'M' | 'T' | 'I' | 'R', PaceRange>
@@ -86,6 +100,18 @@ export function computeStatus(input: StatusInput): TrainingStatus {
   const seedVdot =
     Number.isFinite(profile.seedVdot) && profile.seedVdot > 0 ? profile.seedVdot : 50
   const currentVdot = best?.vdot ?? safeManual ?? seedVdot
+  const vdotSource: VdotSource = best
+    ? {
+        kind: 'test',
+        date: best.test.date,
+        distanceM: best.test.distanceM,
+        rawVdot: best.test.vdot,
+        ageDays: best.ageDays,
+        weight: best.weight,
+      }
+    : safeManual != null
+      ? { kind: 'manual', vdot: safeManual }
+      : { kind: 'seed', vdot: seedVdot }
 
   const todaysRuns = sessions.filter((s) => s.date === today && s.type !== 'rest' && s.type !== 'strength')
   const latestToday = todaysRuns[todaysRuns.length - 1]
@@ -123,6 +149,7 @@ export function computeStatus(input: StatusInput): TrainingStatus {
 
   return {
     currentVdot,
+    vdotSource,
     current5kSec: equivalentTimeSec(currentVdot, 5000),
     current5kPaceSecKm: equivalentPaceSecKm(currentVdot, 5000),
     paces,

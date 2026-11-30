@@ -369,19 +369,38 @@ export function Log({
       ) : null}
 
       <Card className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs text-muted">手动记录，或从 GPX / TCX / FIT 导入</span>
-          <div className="flex gap-1.5">
-            <Button variant="secondary" size="sm" onClick={() => gpxRef.current?.click()}>
+        <div className="space-y-2">
+          <span className="block text-xs text-muted">手动记录，或从 GPX / TCX / FIT 导入</span>
+          <div className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
+            <Button
+              variant="secondary"
+              size="sm"
+              className="w-full sm:w-auto"
+              onClick={() => gpxRef.current?.click()}
+            >
               <Upload size={14} /> GPX
             </Button>
-            <Button variant="secondary" size="sm" onClick={() => tcxRef.current?.click()}>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="w-full sm:w-auto"
+              onClick={() => tcxRef.current?.click()}
+            >
               <Upload size={14} /> TCX
             </Button>
-            <Button variant="secondary" size="sm" onClick={() => fitRef.current?.click()}>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="w-full sm:w-auto"
+              onClick={() => fitRef.current?.click()}
+            >
               <Upload size={14} /> FIT
             </Button>
-            <BatchFitImport sessions={sessions} today={today} />
+            <BatchFitImport
+              sessions={sessions}
+              today={today}
+              className="w-full sm:w-auto"
+            />
           </div>
           <input
             ref={gpxRef}

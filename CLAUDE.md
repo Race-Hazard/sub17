@@ -40,7 +40,7 @@
 ```bash
 cd /home/hazard/sub17
 npm run dev        # http://localhost:5173/
-npm test           # Vitest，当前 100 个测试
+npm test           # Vitest，当前 102 个测试
 npm run build      # 产出 dist/（base=/sub17/）
 npm run preview    # http://localhost:4173/sub17/
 node scripts/screenshot.mjs   # 需 npx playwright install chromium
@@ -73,7 +73,7 @@ vite.config.ts  base=/sub17/；vite-plugin-pwa；Vitest 配置
 - 睡眠：上床/起床或总时长、**午睡分钟**、7 天图、睡眠债（夜间+午睡）、规律性
 - 身体：身高/体重/体脂/腰围、7 天均重、4 周变化、30 天趋势；建议体重 2–3 次/周、身高一次、体脂/腰围 2–4 周一次
 - 计划：26 周、检查点 W4/8/12/16/20/26、按完成度/准备度/ACWR/睡眠/检查点调整
-- 状态：VDOT/5 km 等价/配速/ACWR/里程碑/周报
+- 状态：VDOT/5 km 等价/配速/ACWR/里程碑/周报；**VDOT 依据**（`vdotSource`）：显示依据测试日期、已过天数、衰减系数，或回退手动/种子 VDOT；测试 28 天内 ×1.0，28–56 天降到 ×0.9，≥56 天失效
 - 同步：打开+保存后自动 pull+merge+push；按记录合并；tombstone 传播删除；设置页可手动同步/从云端覆盖
 - 实际训练重排：`src/domain/replan.ts`；App 在保存/删除后自动重排本周未来几天（48h 规则、重复质量/长距离降级、跑量补偿），不改已完成记录和周日休息
 - 质量课评估：`src/domain/quality.ts`；每次间歇/阈值/重复/计时赛后自动评价（优秀/达标/前快后慢/快于目标/慢于目标/过载/未完成），状态页、今日页、计划页显示评价和下次同类课建议；建议以 repsDelta/continuousMinDelta 自动写入下一次同类计划（sourceSessionId 防重复叠加）；VDOT 仍只由计时赛更新
@@ -111,4 +111,4 @@ vite.config.ts  base=/sub17/；vite-plugin-pwa；Vitest 配置
 - **云同步**：若尚未配置，创建私有 `sub17-data` + fine-grained token（Contents: Read and write），在设置页填 `Race-Hazard / sub17-data / sub17.json / main / token`；不要索要或粘贴 token。
 - **验收**：身体页记身高/体重 → 睡眠页填午睡 → 记一次质量课看今日页评估卡 → 计划页看「已写入计划」的组数/时长 → **首页「今天休息」→ 计划页显示已休息且完成度 +1** → **计划页准备度/7 天睡眠随睡眠记录更新** → **记录页导入 Garmin TCX 或手表 `.fit`：日期/距离/用时/心率自动填好、备注带圈数、最近记录有 TCX/FIT 标签；多活动文件先选一条** → **「批量 FIT」多选 54 个文件：预览可勾选、重复项默认不选、一次写入；再选一次应全部标“已导入/可能已存在”** → 两端「立即同步」互查。
 - **可选下一步**：Garmin 570 数据导入（TCX/FIT 已支持；下一步 CSV 批量补历史、Usb 目录批量选文件；官方无个人 API）；今日/状态页加身体摘要；质量评估历史筛选；OCR；后台通知。
-- 当前代码工作区干净，`main` 与 `origin/main` 同步；100 个测试通过。
+- 当前代码工作区干净，`main` 与 `origin/main` 同步；102 个测试通过。
