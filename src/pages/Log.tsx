@@ -12,8 +12,10 @@ import {
   secondsPerKm,
   uid,
 } from '../domain/format'
+import { parseFit } from '../domain/fit'
 import { parseGpx } from '../domain/gpx'
-import { isRunningActivity, parseTcx, type TcxActivity } from '../domain/tcx'
+import { isRunningActivity, type ImportedActivity } from '../domain/imported'
+import { parseTcx } from '../domain/tcx'
 import type {
   IsoDate,
   PaceRange,
@@ -79,9 +81,12 @@ export function Log({
   const [saving, setSaving] = useState(false)
   const [editingSession, setEditingSession] = useState<Session | null>(null)
   const [importError, setImportError] = useState<string | null>(null)
-  const [tcxChoices, setTcxChoices] = useState<TcxActivity[] | null>(null)
+  const [importChoices, setImportChoices] = useState<ImportedActivity[] | null>(
+    null,
+  )
   const gpxRef = useRef<HTMLInputElement>(null)
   const tcxRef = useRef<HTMLInputElement>(null)
+  const fitRef = useRef<HTMLInputElement>(null)
 
   const isInterval = type === 'interval' || type === 'repetition'
   const isThreshold = type === 'threshold'
@@ -154,7 +159,7 @@ export function Log({
     setAvgHr(session.avgHr ? String(session.avgHr) : '')
     setMaxHr(session.maxHr ? String(session.maxHr) : '')
     setSource(session.source)
-    setTcxChoices(null)
+    setImportChoices(null)
     setImportError(null)
     const segments = session.segments ?? []
     const hasWorkSegments = segments.some((seg) => seg.kind === 'work')
@@ -256,47 +261,63 @@ export function Log({
       setType(summary.distanceM >= 15000 ? 'long' : 'easy')
       setNotes((prev) => prev || `GPX 导入：${summary.pointCount} 个轨迹点`)
       setSource('gpx')
-      setTcxChoices(null)
+      setImportChoices(null)
       setImportError(null)
     } catch (error) {
       setImportError(error instanceof Error ? error.message : 'GPX 导入失败')
     }
   }
 
-  const applyTcx = (activity: TcxActivity) => {
+  const applyActivity = (activity: ImportedActivity) => {
     if (activity.startDate) setDate(activity.startDate)
     setDistanceKm(activity.distanceM > 0 ? (activity.distanceM / 1000).toFixed(2) : '')
     if (activity.durationSec > 0) setDurationText(formatDuration(activity.durationSec))
     setType(activity.distanceM >= 15000 ? 'long' : 'easy')
     setAvgHr(activity.avgHr ? String(activity.avgHr) : '')
     setMaxHr(activity.maxHr ? String(activity.maxHr) : '')
-    setSource('tcx')
+    setSource(activity.source)
+    const prefix = activity.source === 'fit' ? 'FIT' : 'TCX'
     const parts = [
-      activity.laps.length > 0 ? `TCX 导入：${activity.laps.length} 圈` : 'TCX 导入',
+      activity.laps.length > 0 ? `${prefix} 导入：${activity.laps.length} 圈` : `${prefix} 导入`,
     ]
     if (activity.avgHr) parts.push(`平均心率 ${activity.avgHr}`)
     if (activity.maxHr) parts.push(`最高 ${activity.maxHr}`)
     if (activity.calories) parts.push(`${activity.calories} kcal`)
     if (activity.elevationGainM) parts.push(`爬升 ${activity.elevationGainM} m`)
     setNotes((prev) => prev || parts.join(' · '))
-    setTcxChoices(null)
+    setImportChoices(null)
     setImportError(null)
+  }
+
+  const acceptActivities = (activities: ImportedActivity[], label: string) => {
+    if (activities.length === 0) {
+      throw new Error(`${label} 里没有跑步活动（Sport=Running）`)
+    }
+    if (activities.length === 1) {
+      applyActivity(activities[0])
+    } else {
+      setImportChoices(activities)
+      setImportError(null)
+    }
   }
 
   const importTcx = async (file: File) => {
     try {
-      const activities = parseTcx(await file.text()).filter(isRunningActivity)
-      if (activities.length === 0) {
-        throw new Error('TCX 里没有跑步活动（Sport=Running）')
-      }
-      if (activities.length === 1) {
-        applyTcx(activities[0])
-      } else {
-        setTcxChoices(activities)
-        setImportError(null)
-      }
+      acceptActivities(
+        parseTcx(await file.text()).filter(isRunningActivity),
+        'TCX',
+      )
     } catch (error) {
       setImportError(error instanceof Error ? error.message : 'TCX 导入失败')
+    }
+  }
+
+  const importFit = async (file: File) => {
+    try {
+      const activities = await parseFit(await file.arrayBuffer())
+      acceptActivities(activities.filter(isRunningActivity), 'FIT')
+    } catch (error) {
+      setImportError(error instanceof Error ? error.message : 'FIT 导入失败')
     }
   }
 
@@ -311,7 +332,7 @@ export function Log({
     setAvgHr('')
     setMaxHr('')
     setSource('manual')
-    setTcxChoices(null)
+    setImportChoices(null)
     setImportError(null)
   }
 
@@ -342,13 +363,16 @@ export function Log({
 
       <Card className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs text-muted">手动记录，或从 GPX / TCX 导入</span>
+          <span className="text-xs text-muted">手动记录，或从 GPX / TCX / FIT 导入</span>
           <div className="flex gap-1.5">
             <Button variant="secondary" size="sm" onClick={() => gpxRef.current?.click()}>
               <Upload size={14} /> GPX
             </Button>
             <Button variant="secondary" size="sm" onClick={() => tcxRef.current?.click()}>
               <Upload size={14} /> TCX
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => fitRef.current?.click()}>
+              <Upload size={14} /> FIT
             </Button>
           </div>
           <input
@@ -373,24 +397,35 @@ export function Log({
               e.target.value = ''
             }}
           />
+          <input
+            ref={fitRef}
+            type="file"
+            accept=".fit,application/octet-stream"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              if (file) void importFit(file)
+              e.target.value = ''
+            }}
+          />
         </div>
         {importError ? (
           <div className="rounded-lg border border-bad/25 bg-bad/10 px-2.5 py-1.5 text-[11px] text-bad">
             {importError}
           </div>
         ) : null}
-        {tcxChoices ? (
+        {importChoices ? (
           <div className="space-y-1.5 rounded-xl border border-accent/30 bg-accent/5 p-2.5">
             <div className="flex items-center justify-between text-[11px] text-muted">
-              <span>文件里有 {tcxChoices.length} 条跑步活动，选一条导入</span>
+              <span>文件里有 {importChoices.length} 条跑步活动，选一条导入</span>
               <button
-                onClick={() => setTcxChoices(null)}
+                onClick={() => setImportChoices(null)}
                 className="flex items-center gap-1 underline underline-offset-2"
               >
                 <X size={12} /> 取消
               </button>
             </div>
-            {tcxChoices.map((activity, index) => {
+            {importChoices.map((activity, index) => {
               const activityPace =
                 activity.distanceM > 0 && activity.durationSec > 0
                   ? secondsPerKm(activity.distanceM, activity.durationSec)
@@ -398,7 +433,7 @@ export function Log({
               return (
                 <button
                   key={`${activity.id}-${index}`}
-                  onClick={() => applyTcx(activity)}
+                  onClick={() => applyActivity(activity)}
                   className="flex w-full items-center justify-between gap-2 rounded-lg border border-line/70 bg-ink/40 px-2.5 py-2 text-left transition hover:border-accent/60"
                 >
                   <span className="min-w-0">
@@ -725,7 +760,7 @@ export function Log({
                     <span className="text-sm font-medium text-slate-200">{TYPE_LABEL[s.type] ?? s.type}</span>
                     {s.isTest ? <Pill tone="accent">测试</Pill> : null}
                     {s.isSeed ? <Pill tone="neutral">种子</Pill> : null}
-                    {s.source === 'gpx' || s.source === 'tcx' ? (
+                    {['gpx', 'tcx', 'fit'].includes(s.source) ? (
                       <Pill tone="neutral">{s.source.toUpperCase()}</Pill>
                     ) : null}
                   </div>

@@ -13,6 +13,12 @@ dist-ssr
 *.local
 screenshots/
 
+# Watch activity exports: personal GPS + heart-rate data must never enter the public repo
+Activity/
+*.fit
+*.tcx
+*.gpx
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

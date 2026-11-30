@@ -1,31 +1,10 @@
 import { isoFromDate } from './format'
-import type { IsoDate } from './types'
+import type { ImportedActivity, ImportedLap } from './imported'
 
-export interface TcxLap {
-  index: number
-  distanceM: number
-  durationSec: number
-  avgHr?: number
-  maxHr?: number
-  calories?: number
-  intensity?: string
-  trigger?: string
-}
+export type TcxLap = ImportedLap
 
-export interface TcxActivity {
-  /** Activity/Id, usually the start time in UTC. */
-  id: string
-  sport: string
-  startDate?: IsoDate
-  startTime?: string
-  distanceM: number
-  durationSec: number
-  avgHr?: number
-  maxHr?: number
-  calories?: number
-  elevationGainM?: number
-  pointCount: number
-  laps: TcxLap[]
+export interface TcxActivity extends ImportedActivity {
+  source: 'tcx'
 }
 
 interface TrackPoint {
@@ -191,6 +170,7 @@ function summarizeActivity(activity: Element): TcxActivity {
       : undefined
 
   return {
+    source: 'tcx',
     id,
     sport,
     startDate,
@@ -223,7 +203,4 @@ export function parseTcx(xml: string): TcxActivity[] {
   return activities.sort((a, b) => (a.startTime ?? '').localeCompare(b.startTime ?? ''))
 }
 
-/** Runners only: Garmin exports may also contain rides or swims. */
-export function isRunningActivity(activity: TcxActivity): boolean {
-  return activity.sport.toLowerCase().includes('running')
-}
+export { isRunningActivity } from './imported'
