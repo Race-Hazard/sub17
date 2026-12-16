@@ -18,7 +18,7 @@ import {
   formatWeekday,
   nowIso,
 } from '../domain/format'
-import { durationBetween, formatSleepMinutes, sleepSummary } from '../domain/sleep'
+import { formatSleepMinutes, sleepSummary } from '../domain/sleep'
 import type { IsoDate, Profile, SleepRecord } from '../domain/types'
 
 export function SleepPage({
@@ -33,9 +33,6 @@ export function SleepPage({
   onSaved: () => void
 }) {
   const [date, setDate] = useState(today)
-  const [mode, setMode] = useState<'times' | 'duration'>('times')
-  const [bedtime, setBedtime] = useState('23:00')
-  const [wakeTime, setWakeTime] = useState('07:00')
   const [hours, setHours] = useState('7.5')
   const [napMin, setNapMin] = useState('0')
   const [quality, setQuality] = useState(3)
@@ -45,23 +42,13 @@ export function SleepPage({
   useEffect(() => {
     const record = sleeps.find((s) => s.date === date)
     if (!record) {
-      setMode('times')
-      setBedtime('23:00')
-      setWakeTime('07:00')
       setHours('7.5')
       setNapMin('0')
       setQuality(3)
       setNotes('')
       return
     }
-    if (record.bedtime && record.wakeTime) {
-      setMode('times')
-      setBedtime(record.bedtime)
-      setWakeTime(record.wakeTime)
-    } else {
-      setMode('duration')
-      setHours((record.durationMin / 60).toFixed(1))
-    }
+    setHours((record.durationMin / 60).toFixed(1))
     setNapMin(String(record.napMin ?? 0))
     setQuality(record.quality ?? 3)
     setNotes(record.notes ?? '')
@@ -69,9 +56,7 @@ export function SleepPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [date])
 
-  const durationMin = mode === 'times'
-    ? durationBetween(bedtime, wakeTime) ?? 0
-    : Math.round((Number(hours) || 0) * 60)
+  const durationMin = Math.round((Number(hours) || 0) * 60)
   const napMinutes = Math.max(0, Math.min(240, Math.round(Number(napMin) || 0)))
   const totalMin = durationMin + napMinutes
 
@@ -101,8 +86,6 @@ export function SleepPage({
     setSaving(true)
     await saveSleep({
       date,
-      bedtime: mode === 'times' ? bedtime : undefined,
-      wakeTime: mode === 'times' ? wakeTime : undefined,
       durationMin,
       napMin: napMinutes,
       quality,
@@ -160,11 +143,6 @@ export function SleepPage({
                   : 'good'
           }
         />
-        <Stat
-          label="作息规律"
-          value={summary.midpointStdMin != null ? `±${summary.midpointStdMin} min` : '—'}
-          hint="夜间中点标准差"
-        />
       </div>
 
       <Card className="h-44">
@@ -186,14 +164,6 @@ export function SleepPage({
 
       <SectionTitle>记录睡眠</SectionTitle>
       <Card className="space-y-3">
-        <div className="flex gap-2">
-          <Button variant={mode === 'times' ? 'primary' : 'secondary'} size="sm" className="flex-1" onClick={() => setMode('times')}>
-            上床/起床
-          </Button>
-          <Button variant={mode === 'duration' ? 'primary' : 'secondary'} size="sm" className="flex-1" onClick={() => setMode('duration')}>
-            只记总时长
-          </Button>
-        </div>
         <label className="block text-xs text-muted">
           日期（醒来那天）
           <input
@@ -203,38 +173,15 @@ export function SleepPage({
             className="mt-1 w-full rounded-xl border border-line bg-ink/60 px-3 py-2.5 text-base text-slate-100 outline-none focus:border-accent"
           />
         </label>
-        {mode === 'times' ? (
-          <div className="grid grid-cols-2 gap-2">
-            <label className="block text-xs text-muted">
-              上床
-              <input
-                type="time"
-                value={bedtime}
-                onChange={(e) => setBedtime(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-line bg-ink/60 px-3 py-2.5 text-base text-slate-100 outline-none focus:border-accent"
-              />
-            </label>
-            <label className="block text-xs text-muted">
-              起床
-              <input
-                type="time"
-                value={wakeTime}
-                onChange={(e) => setWakeTime(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-line bg-ink/60 px-3 py-2.5 text-base text-slate-100 outline-none focus:border-accent"
-              />
-            </label>
-          </div>
-        ) : (
-          <label className="block text-xs text-muted">
-            总时长（小时）
-            <input
-              value={hours}
-              onChange={(e) => setHours(e.target.value)}
-              inputMode="decimal"
-              className="mt-1 w-full rounded-xl border border-line bg-ink/60 px-3 py-2.5 text-base text-slate-100 outline-none focus:border-accent"
-            />
-          </label>
-        )}
+        <label className="block text-xs text-muted">
+          夜间睡眠时长（小时）
+          <input
+            value={hours}
+            onChange={(e) => setHours(e.target.value)}
+            inputMode="decimal"
+            className="mt-1 w-full rounded-xl border border-line bg-ink/60 px-3 py-2.5 text-base text-slate-100 outline-none focus:border-accent"
+          />
+        </label>
         <div className="flex items-center justify-between rounded-xl border border-line/70 bg-surface-2/40 px-3 py-2 text-sm">
           <span className="text-muted">夜间时长</span>
           <span className="tabular text-slate-100">{formatSleepMinutes(durationMin)}</span>
@@ -283,7 +230,7 @@ export function SleepPage({
 
       <SectionTitle>最近睡眠</SectionTitle>
       {recent.length === 0 ? (
-        <EmptyState title="还没有睡眠记录" hint="先记昨晚：上床 23:00、起床 07:00。" />
+        <EmptyState title="还没有睡眠记录" hint="先记昨晚的睡眠时长，比如 7.5 小时。" />
       ) : (
         <div className="space-y-2">
           {recent.map((r) => (
@@ -291,7 +238,6 @@ export function SleepPage({
               <div>
                 <div className="text-sm text-slate-200">{formatShortDate(r.date)}</div>
                 <div className="text-[11px] text-muted">
-                  {r.bedtime && r.wakeTime ? `${r.bedtime}–${r.wakeTime} · ` : ''}
                   {formatSleepMinutes(r.durationMin)}
                   {r.napMin ? ` + 午睡 ${formatSleepMinutes(r.napMin)}` : ''}
                   {r.napMin ? ` · 合计 ${formatSleepMinutes(r.durationMin + r.napMin)}` : ''}

@@ -96,7 +96,7 @@ export function buildReminderIcs(options: ReminderIcsOptions = {}): string {
       date: start,
       time: sleepTime,
       summary: '记录昨晚睡眠',
-      description: '打开 Sub17：记录昨晚睡眠（上床/起床时间或总时长）。',
+      description: '打开 Sub17：记录昨晚睡眠时长。',
     }),
     'END:VCALENDAR',
   ]
