@@ -166,11 +166,7 @@ export function Today({
         <Stat
           label="本周跑量"
           value={`${status.weeklyKm.toFixed(1)} km`}
-          hint={
-            status.lastWeekKm > 0
-              ? `上周 ${status.lastWeekKm.toFixed(1)} km`
-              : `目标 ${activePlan?.targetKm ?? '—'} km`
-          }
+          hint={`计划 ${activePlan?.targetKm ?? '—'} km`}
         />
         <Stat
           label="准备度"
