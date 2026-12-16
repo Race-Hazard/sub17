@@ -1,7 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import App from './App'
 import { db } from './db/schema'
+import { defaultProfile } from './db/seed'
+import { addDaysIso, mondayOf, todayIso } from './domain/format'
+import { generatePlanWeek } from './domain/plan'
 
 beforeEach(async () => {
   await db.delete()
@@ -31,5 +34,39 @@ describe('Sub17 app', () => {
     expect(await screen.findByText('今天的记录')).toBeInTheDocument()
     const kmMatches = await screen.findAllByText(/5 km/)
     expect(kmMatches.length).toBeGreaterThan(0)
+  })
+
+  it('repairs the active plan when a stale sync left last week active', async () => {
+    const today = todayIso()
+    const weekStart = mondayOf(today)
+    const prevStart = addDaysIso(weekStart, -7)
+    const profile = {
+      ...defaultProfile(addDaysIso(weekStart, -2), today),
+      startDate: prevStart,
+    }
+    const prev = {
+      ...generatePlanWeek({ weekIndex: 1, weekStart: prevStart, vdot: 50, profile }),
+      status: 'active' as const,
+    }
+    const current = {
+      ...generatePlanWeek({ weekIndex: 2, weekStart, vdot: 50, profile }),
+      status: 'superseded' as const,
+    }
+    await db.profile.put(profile)
+    await db.meta.bulkPut([
+      { key: 'onboarded', value: '1' },
+      { key: 'seedVersion', value: '1' },
+    ])
+    await db.plans.bulkPut([prev, current])
+
+    render(<App />)
+
+    await waitFor(async () => {
+      const active = await db.plans.where('status').equals('active').toArray()
+      expect(active).toHaveLength(1)
+      expect(active[0].weekStart).toBe(weekStart)
+    })
+    fireEvent.click(await screen.findByLabelText('打开计划'))
+    expect(await screen.findByText('第 2 周')).toBeInTheDocument()
   })
 })

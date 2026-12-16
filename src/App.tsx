@@ -77,7 +77,6 @@ export default function App() {
   const [localOnboarded, setLocalOnboarded] = useState(false)
   const [logPrefill, setLogPrefill] = useState<Partial<Session> | null>(null)
   const [logKey, setLogKey] = useState(0)
-  const ensuredRef = useRef('')
   const autoNextRef = useRef('')
   const replanRef = useRef(false)
   const testRepairRef = useRef('')
@@ -112,7 +111,13 @@ export default function App() {
   }, [])
 
   const onboarded = localOnboarded || onboardedMeta?.value === '1'
-  const activePlan = plans.find((p) => p.status === 'active') ?? null
+  const currentWeekStart = mondayOf(today)
+  // The plan for the week containing today wins over a stale "active" flag
+  // left behind by another device's sync.
+  const activePlan =
+    plans.find((p) => p.weekStart === currentWeekStart) ??
+    plans.find((p) => p.status === 'active') ??
+    null
 
   useEffect(() => {
     setupSyncListeners()
@@ -140,10 +145,11 @@ export default function App() {
     if (!seeded || !profile || !onboarded) return
     if (today < profile.startDate) return
     const weekStart = mondayOf(today)
-    if (ensuredRef.current === weekStart) return
-    ensuredRef.current = weekStart
-    const existing = plans.find((p) => p.weekStart === weekStart)
-    if (existing) {
+    const current = plans.find((p) => p.weekStart === weekStart)
+    // Re-check on every plans change: a sync pull can overwrite the DB with a
+    // snapshot where last week's plan is still marked active.
+    if (current && current.status === 'active') return
+    if (current) {
       void activateCurrentWeekPlan(today)
       return
     }

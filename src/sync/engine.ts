@@ -107,8 +107,11 @@ export async function syncNow(configOverride?: SyncConfig): Promise<SyncResult> 
 
   syncing = true
   try {
-    const local = await collectSyncData()
+    // Pull first, then snapshot local: writes that happen while the network
+    // request is in flight (e.g. activating the new week on Monday) must be
+    // part of the merge, not overwritten by an older snapshot.
     const remote = await pullRemote(config)
+    const local = await collectSyncData()
     let merged = local
     if (remote.data) {
       merged = mergeSyncData(local, remote.data)
